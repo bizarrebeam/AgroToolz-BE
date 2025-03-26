@@ -9,21 +9,23 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ['role']
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True)
     password_confirm = serializers.CharField(write_only=True)
     
     class Meta:
         model = User
         fields = ['email', 'name', 'password', 'password_confirm']
+        extra_kwargs = {'password': {'write_only': True}}
     
     def validate(self, data):
         if data['password'] != data['password_confirm']:
-            raise serializers.ValidationError({"password_confirm": "Passwords do not match."})
+            raise serializers.ValidationError("Passwords don't match")
         return data
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')
-        return User.objects.create_user(**validated_data)
+        validated_data['role'] = 'user' 
+        user = User.objects.create_user(**validated_data)
+        return user
 
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()

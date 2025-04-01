@@ -28,12 +28,16 @@ spec:
         ports:
         - containerPort: $PORT
         env:
-          - name: HTTP_PROXY
+          - name: HTTP_PROXY 
             value: "$HTTP_PROXY"
           - name: HTTPS_PROXY
             value: "$HTTP_PROXY"
           - name: NO_PROXY
             value: "localhost,127.0.0.1,.cluster.local,.svc"
+          - name: DJANGO_ALLOWED_HOST
+            value: "kelompok-45-agrootoolz-be.pkpl.cs.ui.ac.id"
+          - name: SECRET_KEY
+            value: "django-insecure-p(go4@l-7lel-im=w#ldp=ii4u(w+vy)m*0a(^ks-bnho3cmnm"
         resources:
           requests:
             memory: "$MIN_MEMORY" 
@@ -45,10 +49,28 @@ spec:
       - name: pkpl-registry
 EOF
 
+# yq e '.spec.template.spec.containers[0].env 
+# += load("env.yaml")' -i deployment.yaml
+
+#nambahin ini
+# echo $DB_PORT
+# yq e 
+# '.spec.template.spec.containers[0].env[] |=
+# (select(.name == "DB_PORT") | .value = "5432")' -i deployment.yaml
+
+# kubectl apply -f deployment.yaml 
+# --kubeconfig ./kubeconfig
+
+# echo "Deployment done"
+
+
 yq e '.spec.template.spec.containers[0].env += load("env.yaml")' -i deployment.yaml
+
+yq e '.spec.template.spec.containers[0].env[] |= (select(.name == "DB_PORT") | .value = "5432")' -i deployment.yaml
 
 kubectl apply -f deployment.yaml --kubeconfig ./kubeconfig
 
+echo [MASKED]
 echo "Deployment done"
 
 # Service

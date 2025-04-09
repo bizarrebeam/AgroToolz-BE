@@ -173,8 +173,8 @@ AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',  # Ini harus di awal
     'django.contrib.auth.backends.ModelBackend',
 ]
-AXES_FAILURE_LIMIT = 5  # Jumlah percobaan gagal sebelum locking
-AXES_COOLOFF_TIME = 30  # Durasi locking dalam minutes
+AXES_FAILURE_LIMIT = 3  # Ubah dari 5 menjadi 3 percobaan
+AXES_COOLOFF_TIME = 5  # Ubah dari 30 menit menjadi 5 menit
 AXES_LOCKOUT_TEMPLATE = None  # Gunakan response JSON untuk API
 AXES_LOCKOUT_RESPONSE = None  # Gunakan handler bawaan
 AXES_RESET_ON_SUCCESS = True  # Reset counter setelah login berhasil

@@ -67,10 +67,10 @@ class User(AbstractUser):
         self.failed_login_attempts += 1
         self.last_failed_login = timezone.now()
         
-        # Lock account after 5 consecutive failed attempts
-        if self.failed_login_attempts >= 5:
-            # Lock for 30 minutes
-            self.account_locked_until = timezone.now() + datetime.timedelta(minutes=30)
+        # Lock account after 3 consecutive failed attempts (bukan 5)
+        if self.failed_login_attempts >= 3:
+            # Lock for 5 minutes (bukan 30 menit)
+            self.account_locked_until = timezone.now() + datetime.timedelta(minutes=5)
             print(f"User {self.email} terkunci hingga {self.account_locked_until}")
         
         self.save()

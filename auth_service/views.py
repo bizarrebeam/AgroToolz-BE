@@ -21,7 +21,7 @@ import bleach
 
 # Rate limiting untuk mencegah brute force dan scraping
 class LoginRateThrottle(throttling.AnonRateThrottle):
-    rate = '5/minute'  # 5 attempts per minute
+    rate = '3/minute'  # Ubah dari 5 menjadi 3 attempts per minute
 
 class RegisterRateThrottle(throttling.AnonRateThrottle):
     rate = '3/minute'  # 3 attempts per minute

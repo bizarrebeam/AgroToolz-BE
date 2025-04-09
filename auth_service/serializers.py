@@ -119,16 +119,13 @@ class LoginSerializer(serializers.Serializer):
             if user.is_account_locked:
                 # Hitung waktu yang tersisa dalam menit
                 time_remaining = (user.account_locked_until - timezone.now()).total_seconds() // 60
-                if time_remaining > 60:
-                    hours = int(time_remaining // 60)
-                    minutes = int(time_remaining % 60)
-                    time_str = f"{hours} jam {minutes} menit" if minutes > 0 else f"{hours} jam"
-                else:
-                    time_str = f"{int(time_remaining)} menit"
+                
+                # Format waktu yang tersisa
+                time_str = f"{int(time_remaining)} menit"
                 
                 raise serializers.ValidationError(
                     f'Akun terkunci karena terlalu banyak percobaan login gagal. '
-                    f'Silakan coba lagi dalam {time_str} (atau hubungi administrator).'
+                    f'Silakan coba lagi dalam {time_str}.'
                 )
         except User.DoesNotExist:
             # Jangan beritahu penyerang bahwa user tidak ada
@@ -148,8 +145,9 @@ class LoginSerializer(serializers.Serializer):
                 # Check if account just got locked
                 if user.is_account_locked:
                     print(f"Akun {data['email']} terkunci sampai {user.account_locked_until}")
-                    if user.failed_login_attempts >= 5:
-                        time_remaining = 30  # default 30 menit
+                    # Tambahkan pesan lebih eksplisit untuk attemp ke-3 (saat pertama kali terkunci)
+                    if user.failed_login_attempts >= 3:
+                        time_remaining = 5  # default 5 menit
                         raise serializers.ValidationError(
                             'Akun terkunci karena terlalu banyak percobaan login gagal. '
                             f'Silakan coba lagi dalam {time_remaining} menit.'

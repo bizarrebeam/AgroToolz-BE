@@ -13,6 +13,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework import serializers  
 
 from axes.handlers.proxy import AxesProxyHandler
+from axes.utils import reset as axes_reset
 
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
@@ -68,7 +69,7 @@ class LoginAPIView(APIView):
             
             # Reset axes attempts setelah login berhasil
             try:
-                AxesProxyHandler.reset(username=user.email)
+                axes_reset(username=user.email)  # Kode baru yang benar
             except Exception as e:
                 print(f"Error saat reset axes: {str(e)}")
             

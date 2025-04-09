@@ -43,7 +43,10 @@ INSTALLED_APPS = [
     # Third party apps
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',  # Untuk blacklisting token
     'corsheaders',
+    'axes',  # Brute force protection
+    'csp',   # Content Security Policy
     
     # Local apps
     'auth_service',
@@ -53,11 +56,15 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',  # CORS middleware
+    'csp.middleware.CSPMiddleware',  # Content Security Policy
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',  # Brute force protection
+    'auth_service.middleware.SecurityHeadersMiddleware',  # Custom security headers
+    'auth_service.middleware.SQLInjectionProtectionMiddleware',  # SQL injection protection
 ]
 
 ROOT_URLCONF = 'AgrooToolz_BE.urls'
@@ -128,15 +135,25 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
-    ]
+    ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle'
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '20/minute',
+        'user': '50/minute'
+    }
 }
 
 # JWT settings
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),  # Shorter lifetime for security
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    'ROTATE_REFRESH_TOKENS': False,
-    'BLACKLIST_AFTER_ROTATION': True,
+    'ROTATE_REFRESH_TOKENS': True,  # Rotate tokens for security
+    'BLACKLIST_AFTER_ROTATION': True,  # Blacklist old refresh tokens
+    'UPDATE_LAST_LOGIN': True,  # Update last login time
+    
     'ALGORITHM': 'HS256',
     'SIGNING_KEY': SECRET_KEY,
     'VERIFYING_KEY': None,
@@ -148,6 +165,62 @@ SIMPLE_JWT = {
 }
 
 # CORS settings
-CORS_ALLOW_ALL_ORIGINS = DEBUG  # In production, specify origins
 CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(',')
+CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:8080,http://127.0.0.1:8080').split(',')
+
+# Konfigurasi Django-Axes untuk brute force protection
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+AXES_FAILURE_LIMIT = 5  # Jumlah percobaan gagal sebelum locking
+AXES_COOLOFF_TIME = 30  # Durasi locking dalam minutes
+AXES_LOCKOUT_TEMPLATE = None  # Gunakan response JSON untuk API
+AXES_RESET_ON_SUCCESS = True  # Reset counter setelah login berhasil
+
+# Content Security Policy settings - konfigurasi yang mendukung Tailwind
+CONTENT_SECURITY_POLICY = {
+    'DIRECTIVES': {
+        'default-src': ("'self'",),
+        'script-src': (
+            "'self'", 
+            "'unsafe-inline'",
+            "https://cdn.tailwindcss.com",
+        ),
+        'style-src': (
+            "'self'", 
+            "'unsafe-inline'",
+            "https://cdn.tailwindcss.com",
+        ),
+        'font-src': (
+            "'self'", 
+            "data:", 
+            "https://fonts.gstatic.com"
+        ),
+        'img-src': (
+            "'self'", 
+            "data:", 
+            "https://*", 
+            "blob:"
+        ),
+        'connect-src': (
+            "'self'", 
+            "http://localhost:8000", 
+            "http://127.0.0.1:8000"
+        ),
+    }
+}
+
+# Security settings
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+
+# CSRF settings
+CSRF_COOKIE_SECURE = not DEBUG  # Secure in production
+CSRF_COOKIE_HTTPONLY = True
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# Session security
+SESSION_COOKIE_SECURE = not DEBUG  # Secure in production
+SESSION_COOKIE_HTTPONLY = True

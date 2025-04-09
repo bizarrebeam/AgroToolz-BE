@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
-from django.db import models
+from django.utils import timezone
+import datetime
 
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
@@ -10,6 +11,12 @@ class UserManager(BaseUserManager):
         email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
+        
+        # Inisialisasi field keamanan
+        user.failed_login_attempts = 0
+        user.last_failed_login = None
+        user.account_locked_until = None
+        
         user.save(using=self._db)
         return user
     
@@ -31,6 +38,11 @@ class User(AbstractUser):
     name = models.CharField(max_length=255)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='user')
     
+    # Field tambahan untuk proteksi brute force
+    failed_login_attempts = models.IntegerField(default=0)
+    last_failed_login = models.DateTimeField(null=True, blank=True)
+    account_locked_until = models.DateTimeField(null=True, blank=True)
+    
     objects = UserManager()
     
     USERNAME_FIELD = 'email'
@@ -42,3 +54,29 @@ class User(AbstractUser):
     @property
     def is_admin(self):
         return self.role == 'admin'
+    
+    def record_login_failure(self):
+        """Record failed login attempt"""
+        self.failed_login_attempts += 1
+        self.last_failed_login = timezone.now()
+        
+        # Lock account after 5 consecutive failed attempts
+        if self.failed_login_attempts >= 5:
+            # Lock for 30 minutes
+            self.account_locked_until = timezone.now() + datetime.timedelta(minutes=30)
+        
+        self.save()
+    
+    def reset_login_failures(self):
+        """Reset login failure counters after successful login"""
+        self.failed_login_attempts = 0
+        self.last_failed_login = None
+        self.account_locked_until = None
+        self.save()
+    
+    @property
+    def is_account_locked(self):
+        """Check if account is locked due to failed login attempts"""
+        if self.account_locked_until and self.account_locked_until > timezone.now():
+            return True
+        return False

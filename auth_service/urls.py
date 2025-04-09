@@ -1,4 +1,6 @@
 from django.urls import path
+from django.http import HttpResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     RegisterAPIView, LoginAPIView, UserDetailAPIView,
@@ -6,6 +8,10 @@ from .views import (
 )
 
 urlpatterns = [
+    # CSRF endpoint untuk mendapatkan cookie - penting untuk keamanan
+    path('csrf/', ensure_csrf_cookie(lambda request: HttpResponse(status=204)), name='csrf'),
+    
+    # API endpoints
     path('register/', RegisterAPIView.as_view(), name='register'),
     path('login/', LoginAPIView.as_view(), name='login'),
     path('logout/', LogoutAPIView.as_view(), name='logout'),

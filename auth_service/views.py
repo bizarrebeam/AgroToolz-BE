@@ -2,12 +2,17 @@ from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, csrf_exempt
 from django.views.decorators.debug import sensitive_post_parameters
+from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 
 from rest_framework import status, permissions, generics, throttling
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
+from rest_framework.exceptions import PermissionDenied
+from rest_framework import serializers  # Tambahkan ini untuk mengatasi error
+
+from axes.handlers.proxy import AxesProxyHandler
 
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
@@ -50,29 +55,41 @@ class LoginAPIView(APIView):
     throttle_classes = [LoginRateThrottle]
     
     def post(self, request):
-        # Pass request ke serializer context untuk access locking check
-        serializer = LoginSerializer(data=request.data, context={'request': request})
-        serializer.is_valid(raise_exception=True)
-        
         try:
+            # Ubah pengecekan lockout dengan coba langsung serializers
+            serializer = LoginSerializer(data=request.data, context={'request': request})
+            serializer.is_valid(raise_exception=True)
+            
             user = serializer.validated_data['user']
             refresh = RefreshToken.for_user(user)
             
-            # Blacklist token lama jika ada
-            if hasattr(request, 'auth') and request.auth:
-                try:
-                    # Blacklist current token
-                    token = OutstandingToken.objects.get(token=request.auth)
-                    BlacklistedToken.objects.get_or_create(token=token)
-                except Exception:
-                    pass
+            # Log success for debugging
+            print(f"Login berhasil untuk {user.email}")
+            
+            # Reset axes attempts setelah login berhasil
+            try:
+                AxesProxyHandler.reset(username=user.email)
+            except Exception as e:
+                print(f"Error saat reset axes: {str(e)}")
             
             return Response({
                 'user': UserSerializer(user).data,
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
             })
+        except serializers.ValidationError as e:
+            # Catat percobaan login gagal di log
+            print(f"Login gagal dengan error: {str(e)}")
+            # Pass through error
+            raise e
+        except (PermissionDenied, DjangoPermissionDenied) as e:
+            # Handle axes lockout
+            print(f"Permission denied: {str(e)}")
+            return Response({
+                'detail': 'Akun terkunci karena terlalu banyak percobaan login gagal. Silakan coba lagi dalam 30 menit.'
+            }, status=status.HTTP_403_FORBIDDEN)
         except Exception as e:
+            print(f"Login error: {str(e)}")
             return Response(
                 {'detail': 'Invalid credentials provided.'}, 
                 status=status.HTTP_401_UNAUTHORIZED

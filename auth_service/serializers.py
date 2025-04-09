@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate
+from django.utils import timezone  # Tambahkan ini
 from rest_framework import serializers
 from .models import User
 import re
@@ -19,8 +20,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         extra_kwargs = {'password': {'write_only': True}}
     
     def validate_email(self, value):
-        # Sanitasi input untuk mencegah XSS
+        # Sanitasi input untuk mencegah XSS - gunakan bleach tanpa membatasi input user
+        original_value = value
         value = bleach.clean(value)
+        
+        if value != original_value:
+            # Log jika ada perubahan pada input (sanitasi terjadi)
+            print(f"XSS detected in email: Sanitized from '{original_value}' to '{value}'")
         
         # Validasi format email
         if not re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', value):
@@ -34,8 +40,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
     
     def validate_name(self, value):
-        # Sanitasi input untuk mencegah XSS
+        # Sanitasi input untuk mencegah XSS - gunakan bleach tanpa membatasi input user
+        original_value = value
         value = bleach.clean(value)
+        
+        if value != original_value:
+            # Log jika ada perubahan pada input (sanitasi terjadi)
+            print(f"XSS detected in name: Sanitized from '{original_value}' to '{value}'")
         
         # Validasi panjang nama
         if len(value) < 3:
@@ -73,6 +84,18 @@ class RegisterSerializer(serializers.ModelSerializer):
         user = User.objects.create_user(**validated_data)
         return user
 
+    # Tambahkan method ini di RegisterSerializer untuk format error yang lebih baik
+    def to_representation(self, instance):
+        # Ini akan dijalankan ketika serializer merender respons sukses
+        return {
+            'success': True,
+            'message': 'User successfully registered',
+            'user': {
+                'email': instance.email,
+                'name': instance.name
+            }
+        }
+
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField()
@@ -86,15 +109,18 @@ class LoginSerializer(serializers.Serializer):
         # Perlu context untuk mengakses request
         request = self.context.get('request')
         
-        # Cek account locking (penting untuk proteksi brute force)
         try:
             # Cari user berdasarkan email
             user = User.objects.get(email=data['email'])
             
-            # Cek apakah akun terkunci
+            # Cek lockout berdasarkan model User
             if user.is_account_locked:
-                raise serializers.ValidationError('Akun terkunci karena terlalu banyak percobaan login gagal. '
-                                                'Silakan coba lagi nanti.')
+                # Hitung waktu yang tersisa dalam menit
+                time_remaining = (user.account_locked_until - timezone.now()).total_seconds() // 60
+                raise serializers.ValidationError(
+                    f'Akun terkunci karena terlalu banyak percobaan login gagal. '
+                    f'Silakan coba lagi dalam {int(time_remaining)} menit.'
+                )
         except User.DoesNotExist:
             # Jangan beritahu penyerang bahwa user tidak ada
             pass
@@ -107,6 +133,20 @@ class LoginSerializer(serializers.Serializer):
             try:
                 user = User.objects.get(email=data['email'])
                 user.record_login_failure()
+                
+                # Tambahkan log untuk debug
+                print(f"Login gagal untuk {data['email']} - Percobaan ke-{user.failed_login_attempts}")
+                
+                # Check if account just got locked
+                if user.is_account_locked:
+                    print(f"Akun {data['email']} terkunci sampai {user.account_locked_until}")
+                    # Tambahkan pesan lebih eksplisit untuk attempt ke-5 (saat pertama kali terkunci)
+                    if user.failed_login_attempts >= 5:
+                        time_remaining = 30  # default 30 menit
+                        raise serializers.ValidationError(
+                            'Akun terkunci karena terlalu banyak percobaan login gagal. '
+                            f'Silakan coba lagi dalam {time_remaining} menit.'
+                        )
             except User.DoesNotExist:
                 pass
                 

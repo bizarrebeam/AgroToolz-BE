@@ -55,16 +55,16 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'corsheaders.middleware.CorsMiddleware',  # CORS middleware
-    'csp.middleware.CSPMiddleware',  # Content Security Policy
+    'corsheaders.middleware.CorsMiddleware',
+    'csp.middleware.CSPMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',  # Authentication harus sebelum Axes
+    'axes.middleware.AxesMiddleware',  # Pindahkan tepat setelah AuthenticationMiddleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'axes.middleware.AxesMiddleware',  # Brute force protection
-    'auth_service.middleware.SecurityHeadersMiddleware',  # Custom security headers
-    'auth_service.middleware.SQLInjectionProtectionMiddleware',  # SQL injection protection
+    'auth_service.middleware.SecurityHeadersMiddleware',
+    'auth_service.middleware.SecuritySanitizationMiddleware',
 ]
 
 ROOT_URLCONF = 'AgrooToolz_BE.urls'
@@ -170,13 +170,17 @@ CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:8080,
 
 # Konfigurasi Django-Axes untuk brute force protection
 AUTHENTICATION_BACKENDS = [
-    'axes.backends.AxesStandaloneBackend',
+    'axes.backends.AxesStandaloneBackend',  # Ini harus di awal
     'django.contrib.auth.backends.ModelBackend',
 ]
 AXES_FAILURE_LIMIT = 5  # Jumlah percobaan gagal sebelum locking
 AXES_COOLOFF_TIME = 30  # Durasi locking dalam minutes
 AXES_LOCKOUT_TEMPLATE = None  # Gunakan response JSON untuk API
+AXES_LOCKOUT_RESPONSE = None  # Gunakan handler bawaan
 AXES_RESET_ON_SUCCESS = True  # Reset counter setelah login berhasil
+AXES_ENABLED = True  # Pastikan Axes diaktifkan
+AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]  # Parameters for lockout
+AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler"  # Use database handler
 
 # Content Security Policy settings - konfigurasi yang mendukung Tailwind
 CONTENT_SECURITY_POLICY = {
@@ -224,3 +228,46 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 # Session security
 SESSION_COOKIE_SECURE = not DEBUG  # Secure in production
 SESSION_COOKIE_HTTPONLY = True
+
+# Tambahkan konfigurasi logging
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {message}',
+            'style': '{',
+        },
+        'simple': {
+            'format': '{levelname} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
+        },
+        'file': {
+            'class': 'logging.FileHandler',
+            'filename': 'security.log',
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+        'auth_service': {
+            'handlers': ['console', 'file'],
+            'level': 'WARNING',
+            'propagate': True,
+        },
+        'axes': {  # Tambahkan logger untuk axes
+            'handlers': ['console', 'file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+    },
+}

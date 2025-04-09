@@ -55,6 +55,13 @@ class User(AbstractUser):
     def is_admin(self):
         return self.role == 'admin'
     
+    @property
+    def is_account_locked(self):
+        """Check if account is locked due to failed login attempts"""
+        if self.account_locked_until and self.account_locked_until > timezone.now():
+            return True
+        return False
+
     def record_login_failure(self):
         """Record failed login attempt"""
         self.failed_login_attempts += 1
@@ -64,19 +71,15 @@ class User(AbstractUser):
         if self.failed_login_attempts >= 5:
             # Lock for 30 minutes
             self.account_locked_until = timezone.now() + datetime.timedelta(minutes=30)
+            print(f"User {self.email} terkunci hingga {self.account_locked_until}")
         
         self.save()
-    
+
     def reset_login_failures(self):
         """Reset login failure counters after successful login"""
-        self.failed_login_attempts = 0
-        self.last_failed_login = None
-        self.account_locked_until = None
-        self.save()
-    
-    @property
-    def is_account_locked(self):
-        """Check if account is locked due to failed login attempts"""
-        if self.account_locked_until and self.account_locked_until > timezone.now():
-            return True
-        return False
+        if self.failed_login_attempts > 0:
+            print(f"Reset counter login untuk {self.email} dari {self.failed_login_attempts} ke 0")
+            self.failed_login_attempts = 0
+            self.last_failed_login = None
+            self.account_locked_until = None
+            self.save()

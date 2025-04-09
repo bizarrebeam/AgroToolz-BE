@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
 from rest_framework.exceptions import PermissionDenied
-from rest_framework import serializers  # Tambahkan ini untuk mengatasi error
+from rest_framework import serializers  
 
 from axes.handlers.proxy import AxesProxyHandler
 

@@ -8,7 +8,7 @@ from .views import (
 )
 
 urlpatterns = [
-    # CSRF endpoint untuk mendapatkan cookie - penting untuk keamanan
+    # CSRF endpoint untuk mendapatkan cookie
     path('csrf/', ensure_csrf_cookie(lambda request: HttpResponse(status=204)), name='csrf'),
     
     # API endpoints
@@ -19,6 +19,6 @@ urlpatterns = [
     path('me/', UserDetailAPIView.as_view(), name='me'),
     path('users/', UserListAPIView.as_view(), name='user-list'),
     
-    # Tambahkan endpoint untuk check status akun
+    # Endpoint untuk check status akun
     path('account-status/', CheckLockStatusAPIView.as_view(), name='account_status'),
 ]

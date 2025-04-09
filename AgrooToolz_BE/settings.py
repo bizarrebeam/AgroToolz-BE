@@ -229,7 +229,6 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 SESSION_COOKIE_SECURE = not DEBUG  # Secure in production
 SESSION_COOKIE_HTTPONLY = True
 
-# Tambahkan konfigurasi logging
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,

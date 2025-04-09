@@ -4,7 +4,6 @@ import json
 import bleach
 import logging
 
-# Tambahkan logger khusus
 logger = logging.getLogger('auth_service')
 
 class SecurityHeadersMiddleware:

@@ -234,40 +234,56 @@ LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
-        'verbose': {
-            'format': '{levelname} {asctime} {module} {message}',
-            'style': '{',
+            'colored': {
+            '()': 'colorlog.ColoredFormatter',
+            'format': '\n%(log_color)s%(levelname)-8s [%(asctime)s] %(name)s: \n    %(message)s',
+            'log_colors': {
+                'DEBUG': 'cyan',
+                'INFO': 'green',
+                'WARNING': 'yellow',
+                'ERROR': 'red',
+                'CRITICAL': 'bold_red',
+            },
         },
         'simple': {
-            'format': '{levelname} {message}',
-            'style': '{',
+            'format': '\n%(levelname)s [%(asctime)s] %(name)s: \n    %(message)s',
         },
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
-            'formatter': 'verbose',
+            'formatter': 'colored',  # Menggunakan colored formatter
         },
         'file': {
             'class': 'logging.FileHandler',
             'filename': 'security.log',
-            'formatter': 'verbose',
+            'formatter': 'simple',
         },
     },
     'loggers': {
         'django': {
             'handlers': ['console'],
             'level': 'INFO',
+            'propagate': False,
+        },
+        'django.server': {  # Untuk mencegah log ganda
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
         },
         'auth_service': {
             'handlers': ['console', 'file'],
             'level': 'WARNING',
-            'propagate': True,
+            'propagate': False,
         },
-        'axes': {  # Tambahkan logger untuk axes
+        'axes': {
             'handlers': ['console', 'file'],
             'level': 'DEBUG',
             'propagate': False,
         },
     },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    }
 }

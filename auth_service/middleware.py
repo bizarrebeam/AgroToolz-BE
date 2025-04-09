@@ -4,8 +4,8 @@ import json
 import bleach
 import logging
 
-# Setup logging
-logger = logging.getLogger(__name__)
+# Tambahkan logger khusus
+logger = logging.getLogger('auth_service')
 
 class SecurityHeadersMiddleware:
     """Middleware untuk menambahkan header keamanan"""
@@ -61,12 +61,12 @@ class SecuritySanitizationMiddleware:
                     # Check for SQL Injection
                     for pattern in self.compiled_patterns:
                         if pattern.search(body_str):
-                            logger.warning(f"SQL Injection detected: {body_str[:50]}... - Sanitizing")
+                            logger.warning(f"SQL Injection detected: {body_str[:50]}...")
                     
                     # Check for XSS
                     for pattern in self.xss_compiled_patterns:
                         if pattern.search(body_str):
-                            logger.warning(f"XSS Attack detected: {body_str[:50]}... - Sanitizing")
+                            logger.warning(f"XSS Attack detected: {body_str[:50]}...")
                     
                     # Parse and sanitize JSON data
                     try:
@@ -91,7 +91,7 @@ class SecuritySanitizationMiddleware:
                                     sanitized_post[key] = value
                             request._post = sanitized_post
             except Exception as e:
-                logger.error(f"Error in SecuritySanitizationMiddleware: {str(e)}")
+                logger.error(f"Error in SecuritySanitizationMiddleware:\n    {str(e)}")
                 
         return self.get_response(request)
     

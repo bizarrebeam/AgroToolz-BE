@@ -27,3 +27,6 @@ django-axes>=6.1.1  # Advanced brute force protection
 django-csp>=3.7  # Content Security Policy
 bleach>=6.1.0  # Input sanitization for XSS protection
 
+# Logging
+colorlog>=6.7.0  # Colored output for console logging
+

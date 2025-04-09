@@ -136,3 +136,27 @@ class UserListAPIView(generics.ListAPIView):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdmin]
     throttle_classes = [UserListRateThrottle]
+
+@method_decorator(csrf_exempt, name='dispatch')
+class CheckLockStatusAPIView(APIView):
+    permission_classes = [permissions.AllowAny]
+    
+    def post(self, request):
+        email = request.data.get('email')
+        if not email:
+            return Response({'error': 'Email required'}, status=400)
+            
+        try:
+            user = User.objects.get(email=email)
+            is_locked = user.is_account_locked
+            lock_expires = user.account_locked_until
+            attempts = user.failed_login_attempts
+            
+            return Response({
+                'is_locked': is_locked,
+                'lock_expires': lock_expires,
+                'failed_attempts': attempts,
+                'current_time': timezone.now()
+            })
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=404)

@@ -1,6 +1,10 @@
 from django.contrib.auth import authenticate
 from django.utils import timezone  # Tambahkan ini
-from rest_framework import serializers
+from rest_framework import serializers, permissions
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 from .models import User
 import re
 import bleach
@@ -117,9 +121,17 @@ class LoginSerializer(serializers.Serializer):
             if user.is_account_locked:
                 # Hitung waktu yang tersisa dalam menit
                 time_remaining = (user.account_locked_until - timezone.now()).total_seconds() // 60
+                # Format waktu yang lebih user-friendly
+                if time_remaining > 60:
+                    hours = int(time_remaining // 60)
+                    minutes = int(time_remaining % 60)
+                    time_str = f"{hours} jam {minutes} menit" if minutes > 0 else f"{hours} jam"
+                else:
+                    time_str = f"{int(time_remaining)} menit"
+                
                 raise serializers.ValidationError(
                     f'Akun terkunci karena terlalu banyak percobaan login gagal. '
-                    f'Silakan coba lagi dalam {int(time_remaining)} menit.'
+                    f'Silakan coba lagi dalam {time_str} (atau hubungi administrator).'
                 )
         except User.DoesNotExist:
             # Jangan beritahu penyerang bahwa user tidak ada
@@ -162,6 +174,10 @@ class LoginSerializer(serializers.Serializer):
             
         # Reset login failure counters setelah berhasil login
         user.reset_login_failures()
+        
+        # Tambahkan log untuk mencatat status akun
+        print(f"Login attempt for {data['email']} - Account locked: {user.is_account_locked}, Lock expires: {user.account_locked_until}")
             
         data['user'] = user
         return data
+

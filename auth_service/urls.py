@@ -4,7 +4,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     RegisterAPIView, LoginAPIView, UserDetailAPIView,
-    LogoutAPIView, UserListAPIView
+    LogoutAPIView, UserListAPIView, CheckLockStatusAPIView
 )
 
 urlpatterns = [
@@ -18,4 +18,7 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('me/', UserDetailAPIView.as_view(), name='me'),
     path('users/', UserListAPIView.as_view(), name='user-list'),
+    
+    # Tambahkan endpoint untuk check status akun
+    path('account-status/', CheckLockStatusAPIView.as_view(), name='account_status'),
 ]

@@ -4,7 +4,7 @@
 
 This document summarizes the security measures implemented in the AgroToolz application to protect against common web vulnerabilities and ensure data integrity. The security implementations span both frontend and backend components of the application.
 
-## Security Measures Implemented
+## Application Security Measures
 
 ### 1. Protection Against Injection Attacks
 
@@ -141,6 +141,64 @@ def validate_email(self, value):
     
     return value
 ```
+
+## Database Security Measures
+
+AgroToolz implements comprehensive database security measures to protect user data and system integrity:
+
+### 1. SQL Injection Prevention
+- **Django ORM**: Utilizes Django's Object-Relational Mapping system which automatically parameterizes all queries
+- **No Raw SQL**: Avoids direct SQL queries throughout the codebase
+- **Prepared Statements**: All database interactions use prepared statements via Django's ORM
+
+```python
+# Example: Secure database query using Django ORM
+user = User.objects.get(email=email)
+```
+
+### 2. Data Correctness
+- **Input Validation**: All user inputs are validated before database operations
+- **Data Integrity Checks**: Model-level validators ensure data meets business rules
+- **Database Constraints**: Leverages database-level constraints for additional security
+
+```python
+# Model field with validation
+email = models.EmailField(unique=True)
+```
+
+### 3. Concurrency Control
+- **Transaction Management**: Uses Django's transaction system for critical operations
+- **Optimistic Concurrency Control**: Prevents race conditions in multi-user scenarios
+- **Connection Pooling**: Implemented through Django's database connection handling
+
+```python
+# Example of transaction usage
+with transaction.atomic():
+    # Multiple database operations executed as a single transaction
+    user.reset_login_failures()
+```
+
+### 4. Language-specific Defenses
+- **Type Safety**: Ensures proper type handling through Python's type system and Django models
+- **Secure Functions**: Uses secure Python functions for cryptographic operations
+- **Memory Management**: Relies on Python's built-in memory safety features
+- **Password Handling**: Uses Django's secure password hashing mechanisms
+
+### 5. Role-Based Access Control
+- **Permission Classes**: Implements custom permission classes to control data access
+- **Role Enforcement**: Enforces user roles at the API and model levels
+- **Principle of Least Privilege**: Users only have access to necessary functionality
+
+```python
+# Example: Admin-only endpoint protection
+permission_classes = [permissions.IsAuthenticated, IsAdmin]
+```
+
+### 6. Data Encryption
+- **Password Hashing**: Uses Django's state-of-the-art password hashing
+- **HTTPS Transport**: All data transmitted over encrypted connections
+- **Token Security**: JWT tokens are securely handled and have limited lifetime
+
 
 ## Security Architecture Diagram
 

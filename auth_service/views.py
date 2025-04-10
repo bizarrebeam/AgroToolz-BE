@@ -19,6 +19,9 @@ from .models import User
 from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
 from .permissions import IsAdmin
 import bleach
+from .throttling import ScrapingProtectionThrottle
+
+rate = '10/minute'  
 
 # User registration - Disable CSRF for API endpoint
 @method_decorator(csrf_exempt, name='dispatch')
@@ -106,6 +109,39 @@ class UserListAPIView(generics.ListAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdmin]
+    throttle_classes = [ScrapingProtectionThrottle]
+    throttle_scope = 'scraping'
+
+    def get(self, request, *args, **kwargs):
+        """Override get method untuk memastikan throttling konsisten"""
+        try:
+            # Cek throttle sebelum melakukan apapun
+            if not self.get_throttles():
+                self.throttle_classes = [ScrapingProtectionThrottle]
+            
+            for throttle in self.get_throttles():
+                if not throttle.allow_request(request, self):
+                    return Response(
+                        {
+                            "detail": "Request rate limit exceeded. Please try again in 30 minutes.",
+                        },
+                        status=429,
+                        headers={'Retry-After': str(30 * 60)}
+                    )
+
+            # Jika lolos throttle, proses request normal
+            return super().get(request, *args, **kwargs)
+
+        except Exception as e:
+            # Log error tapi tetap kembalikan 429 untuk konsistensi
+            print(f"Error in UserListAPIView.get: {str(e)}")
+            return Response(
+                {
+                    "detail": "Request rate limit exceeded. Please try again in 30 minutes.",
+                },
+                status=429,
+                headers={'Retry-After': str(30 * 60)}
+            )
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CheckLockStatusAPIView(APIView):

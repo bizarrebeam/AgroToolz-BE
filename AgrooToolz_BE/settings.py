@@ -136,8 +136,10 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
-    ]
-    # Hapus DEFAULT_THROTTLE_CLASSES dan DEFAULT_THROTTLE_RATES
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'scraping': '5/second',  # Sesuaikan dengan throttle class
+    }
 }
 
 # JWT settings
@@ -222,6 +224,18 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 # Session security
 SESSION_COOKIE_SECURE = not DEBUG  # Secure in production
 SESSION_COOKIE_HTTPONLY = True
+
+# Add robust caching
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
+        'OPTIONS': {
+            'MAX_ENTRIES': 1000,
+            'CULL_FREQUENCY': 3
+        }
+    }
+}
 
 LOGGING = {
     'version': 1,

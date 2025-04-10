@@ -20,7 +20,6 @@ from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
 from .permissions import IsAdmin
 import bleach
 
-# Ubah throttling class untuk login
 class LoginRateThrottle(throttling.AnonRateThrottle):
     """
     Rate limiter with a whitelist mechanism to prevent counting browser refreshes.
@@ -156,7 +155,6 @@ class CheckLockStatusAPIView(APIView):
                 'is_locked': is_locked,
                 'lock_expires': lock_expires,
                 'failed_attempts': attempts,
-                'current_time': timezone.now()
             })
         except User.DoesNotExist:
             return Response({'error': 'User not found'}, status=404)

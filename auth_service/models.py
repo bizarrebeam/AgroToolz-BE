@@ -38,7 +38,7 @@ class User(AbstractUser):
     name = models.CharField(max_length=255)
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='user')
     
-    # Field tambahan untuk proteksi brute force
+    # proteksi brute force
     failed_login_attempts = models.IntegerField(default=0)
     last_failed_login = models.DateTimeField(null=True, blank=True)
     account_locked_until = models.DateTimeField(null=True, blank=True)
@@ -89,7 +89,7 @@ class User(AbstractUser):
         if self.failed_login_attempts >= 3:
             # Lock for 30 minutes
             self.account_locked_until = timezone.now() + datetime.timedelta(minutes=30)
-            print(f"User {self.email} terkunci hingga {timezone.localtime(self.account_locked_until).strftime('%H:%M:%S WIB')}")
+            print(f"User {self.email} terkunci selama 30 menit")
         
         self.save()
 

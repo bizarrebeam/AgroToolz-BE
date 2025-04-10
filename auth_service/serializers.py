@@ -111,23 +111,16 @@ class LoginSerializer(serializers.Serializer):
         request = self.context.get('request')
         
         try:
-            # Cari user dulu
             user = User.objects.get(email=data['email'])
 
             # PENTING: Cek lock status dulu sebelum autentikasi
             if user.is_account_locked:
                 time_remaining = (user.account_locked_until - timezone.now())
                 minutes = int(time_remaining.total_seconds() // 60)
-                seconds = int(time_remaining.total_seconds() % 60)
-                
-                # Perbaikan format waktu ke WIB
-                lock_until_wib = timezone.localtime(user.account_locked_until).strftime("%H:%M:%S WIB")
-                time_msg = f"{minutes} menit {seconds} detik" if minutes > 0 else f"{seconds} detik"
                 
                 raise serializers.ValidationError(
                     f'Akun terkunci karena terlalu banyak percobaan login gagal. '
-                    f'Silakan coba lagi dalam {time_msg}. '
-                    f'(Terkunci hingga {lock_until_wib})'
+                    f'Silakan coba lagi dalam {minutes} menit.'
                 )
 
             # Coba autentikasi

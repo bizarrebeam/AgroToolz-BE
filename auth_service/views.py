@@ -41,7 +41,7 @@ class RegisterAPIView(generics.CreateAPIView):
         serializer.save()
 
 # User login - Disable CSRF for API endpoint 
-@method_decorator(csrf_exempt, name='dispatch')
+@method_decorator(csrf_protect, name='dispatch')  # Ganti dengan csrf_protect
 @method_decorator(sensitive_post_parameters('password'), name='dispatch')
 class LoginAPIView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -52,7 +52,7 @@ class LoginAPIView(APIView):
         try:
             # Validasi credentials
             serializer.is_valid(raise_exception=True)
-            user = serializer.validated_data['user']  # User didapat dari serializer
+            user = serializer.validated_data['user']
             
             # Generate token
             refresh = RefreshToken.for_user(user)

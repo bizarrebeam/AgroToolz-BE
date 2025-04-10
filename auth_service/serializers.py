@@ -113,29 +113,14 @@ class LoginSerializer(serializers.Serializer):
         try:
             # Cari user dulu
             user = User.objects.get(email=data['email'])
-            
-            # PENTING: Reset AXES records dulu seperti di script shell
-            try:
-                from axes.utils import reset
-                reset(username=user.email)
-                print(f"Reset axes records untuk {user.email}")
-            except Exception as e:
-                print(f"Error saat reset axes: {str(e)}")
 
-            # Reset login failures di model User
-            if user.account_locked_until and user.account_locked_until <= timezone.now():
-                user.failed_login_attempts = 0
-                user.last_failed_login = None
-                user.account_locked_until = None
-                user.save()
-                print(f"Auto unlock untuk {user.email} karena waktu lock sudah berlalu")
-            
-            # Cek ulang status lock
+            # PENTING: Cek lock status dulu sebelum autentikasi
             if user.is_account_locked:
                 time_remaining = (user.account_locked_until - timezone.now())
                 minutes = int(time_remaining.total_seconds() // 60)
                 seconds = int(time_remaining.total_seconds() % 60)
                 
+                # Perbaikan format waktu ke WIB
                 lock_until_wib = timezone.localtime(user.account_locked_until).strftime("%H:%M:%S WIB")
                 time_msg = f"{minutes} menit {seconds} detik" if minutes > 0 else f"{seconds} detik"
                 
@@ -145,14 +130,35 @@ class LoginSerializer(serializers.Serializer):
                     f'(Terkunci hingga {lock_until_wib})'
                 )
 
-            # Autentikasi setelah reset semua counter
+            # Coba autentikasi
             authenticated_user = authenticate(request=request, username=data['email'], password=data['password'])
             
             if not authenticated_user:
-                user.record_login_failure()
+                # Catat kegagalan login
+                user.failed_login_attempts += 1  # Increment counter
+                user.save()
+                
                 print(f"Login gagal untuk {data['email']} - Percobaan ke-{user.failed_login_attempts}")
+                
+                # Cek apakah perlu lock setelah 3 kali gagal
+                if user.failed_login_attempts >= 3:
+                    user.record_login_failure()  # Ini akan set account_locked_until
+                    print(f"Akun {data['email']} terkunci sampai {user.account_locked_until}")
+                    
+                    time_remaining = (user.account_locked_until - timezone.now())
+                    minutes = int(time_remaining.total_seconds() // 60)
+                    lock_until_wib = timezone.localtime(user.account_locked_until).strftime("%H:%M:%S WIB")
+                    
+                    raise serializers.ValidationError(
+                        f'Akun terkunci karena terlalu banyak percobaan login gagal. '
+                        f'Silakan coba lagi dalam {minutes} menit. '
+                        f'(Terkunci hingga {lock_until_wib})'
+                    )
+                
                 raise serializers.ValidationError('Email atau password salah.')
-
+                
+            # Login berhasil - reset counter
+            user.reset_login_failures()
             data['user'] = authenticated_user
             return data
             

@@ -59,8 +59,10 @@ MIDDLEWARE = [
     'csp.middleware.CSPMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    'auth_service.middleware.PreventDuplicateLoginMiddleware',  # Add this before other auth middleware
     'django.contrib.auth.middleware.AuthenticationMiddleware',  # Authentication harus sebelum Axes
     'axes.middleware.AxesMiddleware',  # Pindahkan tepat setelah AuthenticationMiddleware
+    'auth_service.middleware.AutoUnlockExpiredAccountsMiddleware',  # Tambahkan ini
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'auth_service.middleware.SecurityHeadersMiddleware',
@@ -174,13 +176,22 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
 AXES_FAILURE_LIMIT = 3  # Ubah dari 5 menjadi 3 percobaan
-AXES_COOLOFF_TIME = 5  # Ubah dari 30 menit menjadi 5 menit
+AXES_COOLOFF_TIME = 1  # Ubah dari 5 ke 1 menit
 AXES_LOCKOUT_TEMPLATE = None  # Gunakan response JSON untuk API
 AXES_LOCKOUT_RESPONSE = None  # Gunakan handler bawaan
 AXES_RESET_ON_SUCCESS = True  # Reset counter setelah login berhasil
 AXES_ENABLED = True  # Pastikan Axes diaktifkan
-AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]  # Parameters for lockout
-AXES_HANDLER = "axes.handlers.database.AxesDatabaseHandler"  # Use database handler
+
+# Hapus pengaturan yang sudah usang berikut:
+# AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]  # Deprecated
+# AXES_ONLY_USER_FAILURES = True  # Deprecated
+# AXES_LOCK_OUT_BY_COMBINATION_USER_AND_IP = True  # Deprecated
+
+# Ganti dengan pengaturan yang direkomendasikan:
+AXES_LOCKOUT_PARAMETERS = ['ip_address', 'username']  # Parameter untuk lockout
+AXES_ONLY_COUNT_DEFAULT_USER_FAILURES = True  # Ganti AXES_ONLY_USER_FAILURES
+AXES_LOCKOUT_CALLABLE = 'axes.helpers.get_lockout_response'  # Fungsi untuk respons lockout
+AXES_ONLY_POST = True  # Ganti AXES_ONLY_POST_FAILURES
 
 # Content Security Policy settings - konfigurasi yang mendukung Tailwind
 CONTENT_SECURITY_POLICY = {

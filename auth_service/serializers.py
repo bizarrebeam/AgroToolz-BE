@@ -103,72 +103,59 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField()
     
     def validate_email(self, value):
-        # Sanitasi input
         value = bleach.clean(value)
         return value
     
     def validate(self, data):
-        # Perlu context untuk mengakses request
+        """Validasi login data"""
         request = self.context.get('request')
         
         try:
-            # Cari user berdasarkan email
+            # Cari user dulu
             user = User.objects.get(email=data['email'])
             
-            # Cek lockout berdasarkan model User
+            # PENTING: Reset AXES records dulu seperti di script shell
+            try:
+                from axes.utils import reset
+                reset(username=user.email)
+                print(f"Reset axes records untuk {user.email}")
+            except Exception as e:
+                print(f"Error saat reset axes: {str(e)}")
+
+            # Reset login failures di model User
+            if user.account_locked_until and user.account_locked_until <= timezone.now():
+                user.failed_login_attempts = 0
+                user.last_failed_login = None
+                user.account_locked_until = None
+                user.save()
+                print(f"Auto unlock untuk {user.email} karena waktu lock sudah berlalu")
+            
+            # Cek ulang status lock
             if user.is_account_locked:
-                # Hitung waktu yang tersisa dalam menit
-                time_remaining = (user.account_locked_until - timezone.now()).total_seconds() // 60
+                time_remaining = (user.account_locked_until - timezone.now())
+                minutes = int(time_remaining.total_seconds() // 60)
+                seconds = int(time_remaining.total_seconds() % 60)
                 
-                # Format waktu yang tersisa
-                time_str = f"{int(time_remaining)} menit"
+                lock_until_wib = timezone.localtime(user.account_locked_until).strftime("%H:%M:%S WIB")
+                time_msg = f"{minutes} menit {seconds} detik" if minutes > 0 else f"{seconds} detik"
                 
                 raise serializers.ValidationError(
                     f'Akun terkunci karena terlalu banyak percobaan login gagal. '
-                    f'Silakan coba lagi dalam {time_str}.'
+                    f'Silakan coba lagi dalam {time_msg}. '
+                    f'(Terkunci hingga {lock_until_wib})'
                 )
-        except User.DoesNotExist:
-            # Jangan beritahu penyerang bahwa user tidak ada
-            pass
+
+            # Autentikasi setelah reset semua counter
+            authenticated_user = authenticate(request=request, username=data['email'], password=data['password'])
             
-        # Autentikasi user
-        user = authenticate(request=request, username=data['email'], password=data['password'])
-        
-        if not user:
-            # Record login failure jika user ditemukan
-            try:
-                user = User.objects.get(email=data['email'])
+            if not authenticated_user:
                 user.record_login_failure()
-                
                 print(f"Login gagal untuk {data['email']} - Percobaan ke-{user.failed_login_attempts}")
-                
-                # Check if account just got locked
-                if user.is_account_locked:
-                    print(f"Akun {data['email']} terkunci sampai {user.account_locked_until}")
-                    # Tambahkan pesan lebih eksplisit untuk attemp ke-3 (saat pertama kali terkunci)
-                    if user.failed_login_attempts >= 3:
-                        time_remaining = 5  # default 5 menit
-                        raise serializers.ValidationError(
-                            'Akun terkunci karena terlalu banyak percobaan login gagal. '
-                            f'Silakan coba lagi dalam {time_remaining} menit.'
-                        )
-            except User.DoesNotExist:
-                pass
-                
-            # Delay untuk mencegah timing attacks
-            import time
-            time.sleep(1)
+                raise serializers.ValidationError('Email atau password salah.')
+
+            data['user'] = authenticated_user
+            return data
             
+        except User.DoesNotExist:
             raise serializers.ValidationError('Email atau password salah.')
-        
-        if not user.is_active:
-            raise serializers.ValidationError('Akun dinonaktifkan.')
-            
-        # Reset login failure counters setelah berhasil login
-        user.reset_login_failures()
-        
-        print(f"Login attempt for {data['email']} - Account locked: {user.is_account_locked}, Lock expires: {user.account_locked_until}")
-            
-        data['user'] = user
-        return data
 

@@ -58,8 +58,26 @@ class User(AbstractUser):
     @property
     def is_account_locked(self):
         """Check if account is locked due to failed login attempts"""
-        if self.account_locked_until and self.account_locked_until > timezone.now():
+        # Jika tidak ada waktu lock, akun tidak terkunci
+        if self.account_locked_until is None:
+            return False
+        
+        # Bandingkan dengan current time
+        current_time = timezone.now()
+        
+        # Jika masih dalam periode lock, kembalikan True
+        if self.account_locked_until > current_time:
+            # Debug info
+            time_diff = (self.account_locked_until - current_time).total_seconds()
+            print(f"Akun {self.email} masih terkunci. Sisa waktu: {time_diff:.1f} detik")
             return True
+        
+        # PENTING: Jika waktu lock sudah berlalu, otomatis reset login failures
+        if self.account_locked_until <= current_time:
+            print(f"Waktu lock untuk {self.email} telah berlalu. Auto reset login failures")
+            self.reset_login_failures()
+            return False
+            
         return False
 
     def record_login_failure(self):
@@ -67,19 +85,29 @@ class User(AbstractUser):
         self.failed_login_attempts += 1
         self.last_failed_login = timezone.now()
         
-        # Lock account after 3 consecutive failed attempts (bukan 5)
+        # Lock account after 3 consecutive failed attempts 
         if self.failed_login_attempts >= 3:
-            # Lock for 5 minutes (bukan 30 menit)
-            self.account_locked_until = timezone.now() + datetime.timedelta(minutes=5)
+            # Lock for 1 minute (ubah dari 5 menit)
+            self.account_locked_until = timezone.now() + datetime.timedelta(minutes=1)
             print(f"User {self.email} terkunci hingga {self.account_locked_until}")
         
         self.save()
 
     def reset_login_failures(self):
         """Reset login failure counters after successful login"""
-        if self.failed_login_attempts > 0:
-            print(f"Reset counter login untuk {self.email} dari {self.failed_login_attempts} ke 0")
-            self.failed_login_attempts = 0
-            self.last_failed_login = None
-            self.account_locked_until = None
-            self.save()
+        print(f"Resetting lock status untuk {self.email}")
+        print(f"  - Failed attempts: {self.failed_login_attempts} -> 0")
+        print(f"  - Lock until: {self.account_locked_until} -> None")
+        
+        self.failed_login_attempts = 0
+        self.last_failed_login = None
+        self.account_locked_until = None
+        self.save()
+        
+        # Reset axes records
+        try:
+            from axes.utils import reset
+            reset(username=self.email)
+            print(f"  - Axes records reset berhasil")
+        except Exception as e:
+            print(f"  - Error saat reset axes: {str(e)}")

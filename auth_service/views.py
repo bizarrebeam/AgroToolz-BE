@@ -41,7 +41,7 @@ class RegisterAPIView(generics.CreateAPIView):
         serializer.save()
 
 # User login - Disable CSRF for API endpoint 
-@method_decorator(csrf_exempt, name='dispatch')
+@method_decorator(csrf_protect, name='dispatch')
 @method_decorator(sensitive_post_parameters('password'), name='dispatch')
 class LoginAPIView(APIView):
     permission_classes = [permissions.AllowAny]

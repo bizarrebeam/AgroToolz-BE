@@ -137,15 +137,8 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
-    ],
-    'DEFAULT_THROTTLE_CLASSES': [
-        'rest_framework.throttling.AnonRateThrottle',
-        'rest_framework.throttling.UserRateThrottle'
-    ],
-    'DEFAULT_THROTTLE_RATES': {
-        'anon': '20/minute',
-        'user': '50/minute'
-    }
+    ]
+    # Hapus DEFAULT_THROTTLE_CLASSES dan DEFAULT_THROTTLE_RATES
 }
 
 # JWT settings
@@ -175,12 +168,11 @@ AUTHENTICATION_BACKENDS = [
     'axes.backends.AxesStandaloneBackend',  # Ini harus di awal
     'django.contrib.auth.backends.ModelBackend',
 ]
-AXES_FAILURE_LIMIT = 3  # Ubah dari 5 menjadi 3 percobaan
-AXES_COOLOFF_TIME = 1  # Ubah dari 5 ke 1 menit
-AXES_LOCKOUT_TEMPLATE = None  # Gunakan response JSON untuk API
-AXES_LOCKOUT_RESPONSE = None  # Gunakan handler bawaan
-AXES_RESET_ON_SUCCESS = True  # Reset counter setelah login berhasil
-AXES_ENABLED = True  # Pastikan Axes diaktifkan
+AXES_FAILURE_LIMIT = 3  # Lock setelah 3 kali gagal
+AXES_COOLOFF_TIME = 1  # Lock selama 1 menit
+AXES_RESET_ON_SUCCESS = True  # Reset counter saat login berhasil
+AXES_ONLY_POST = True  # Hanya hitung request POST
+AXES_LOCKOUT_CALLABLE = 'axes.helpers.get_lockout_response'
 
 # Hapus pengaturan yang sudah usang berikut:
 # AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]  # Deprecated
@@ -190,8 +182,6 @@ AXES_ENABLED = True  # Pastikan Axes diaktifkan
 # Ganti dengan pengaturan yang direkomendasikan:
 AXES_LOCKOUT_PARAMETERS = ['ip_address', 'username']  # Parameter untuk lockout
 AXES_ONLY_COUNT_DEFAULT_USER_FAILURES = True  # Ganti AXES_ONLY_USER_FAILURES
-AXES_LOCKOUT_CALLABLE = 'axes.helpers.get_lockout_response'  # Fungsi untuk respons lockout
-AXES_ONLY_POST = True  # Ganti AXES_ONLY_POST_FAILURES
 
 # Content Security Policy settings - konfigurasi yang mendukung Tailwind
 CONTENT_SECURITY_POLICY = {

@@ -70,7 +70,6 @@ class RegisterAPIView(generics.CreateAPIView):
 @method_decorator(sensitive_post_parameters('password'), name='dispatch')
 class LoginAPIView(APIView):
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [LoginRateThrottle]
     
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={'request': request})

@@ -4,7 +4,7 @@ from django.views.decorators.csrf import csrf_protect, csrf_exempt
 from django.views.decorators.debug import sensitive_post_parameters
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 
-from rest_framework import status, permissions, generics, throttling
+from rest_framework import status, permissions, generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -20,38 +20,11 @@ from .serializers import UserSerializer, RegisterSerializer, LoginSerializer
 from .permissions import IsAdmin
 import bleach
 
-class LoginRateThrottle(throttling.AnonRateThrottle):
-    """
-    Rate limiter with a whitelist mechanism to prevent counting browser refreshes.
-    Limits anonymous users to 3 login attempts per minute.
-    """
-    rate = '3/minute'  # 3 attempts per minute
-    
-    def allow_request(self, request, view):
-        # Skip rate limiting for non-POST requests to login endpoint
-        if view.__class__.__name__ == 'LoginAPIView' and request.method != 'POST':
-            return True
-            
-        # Check for duplicate request headers that indicate a browser refresh
-        if 'HTTP_CACHE_CONTROL' in request.META and 'max-age=0' in request.META['HTTP_CACHE_CONTROL']:
-            # This is likely a browser refresh, don't count against rate limit
-            return True
-            
-        # Apply normal rate limiting for genuine login attempts
-        return super().allow_request(request, view)
-
-class RegisterRateThrottle(throttling.AnonRateThrottle):
-    rate = '3/minute'  # 3 attempts per minute
-
-class UserListRateThrottle(throttling.UserRateThrottle):
-    rate = '20/minute'  # 20 requests per minute for authenticated users
-
 # User registration - Disable CSRF for API endpoint
 @method_decorator(csrf_exempt, name='dispatch')
 class RegisterAPIView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [RegisterRateThrottle]
     
     def perform_create(self, serializer):
         # Sanitasi input untuk mencegah XSS
@@ -97,7 +70,6 @@ class LoginAPIView(APIView):
 # User details - CSRF protection required
 @method_decorator(csrf_protect, name='dispatch')
 class UserDetailAPIView(APIView):
-    throttle_classes = [UserListRateThrottle]
     
     def get(self, request):
         serializer = UserSerializer(request.user)
@@ -134,7 +106,6 @@ class UserListAPIView(generics.ListAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated, IsAdmin]
-    throttle_classes = [UserListRateThrottle]
 
 @method_decorator(csrf_exempt, name='dispatch')
 class CheckLockStatusAPIView(APIView):

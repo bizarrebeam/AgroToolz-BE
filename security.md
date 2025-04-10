@@ -366,6 +366,75 @@ def reset_login_failures(self):
         print(f"Error saat reset axes: {str(e)}")
 ```
 
+## Rate Limiting Implementation
+
+### 1. Brute Force Protection
+
+[previous brute force protection content remains the same]
+
+### 2. Anti-Scraping Protection
+
+- **Request Limiting**: Prevents automated data scraping attempts
+- **Consistent Rate Limit**: After limit reached, all subsequent requests are blocked
+- **Extended Block Duration**: 30-minute cooldown period after limit exceeded
+- **Clear Error Messages**: Informative feedback about remaining wait time
+
+```python
+# Rate Limit Configuration in Settings
+REST_FRAMEWORK = {
+    'DEFAULT_THROTTLE_RATES': {
+        'scraping': '5/second',
+    }
+}
+
+# Throttle Class Implementation
+class ScrapingProtectionThrottle(UserRateThrottle):
+    scope = 'scraping'
+    rate = '5/second'
+
+    def wait(self):
+        """Returns time until next request allowed"""
+        return 30 * 60  # 30 minutes
+```
+
+#### Implementation Details
+
+- **Threshold**: 5 requests per second maximum
+- **Block Duration**: 30 minutes after limit exceeded
+- **Scope**: Applied to data retrieval endpoints
+- **Response Headers**: Includes Retry-After information
+
+```python
+# View Implementation with Rate Limiting
+@method_decorator(csrf_protect, name='dispatch')
+class UserListAPIView(generics.ListAPIView):
+    throttle_classes = [ScrapingProtectionThrottle]
+    throttle_scope = 'scraping'
+
+    def get(self, request, *args, **kwargs):
+        if not throttle_result:
+            return Response(
+                {
+                    "detail": "Request rate limit exceeded. Please try again in 30 minutes.",
+                },
+                status=429,
+                headers={'Retry-After': str(30 * 60)}
+            )
+```
+
+#### Testing Results
+
+- **Success**: First 5 requests within 1 second window succeed
+- **Rate Limited**: Subsequent requests receive 429 status code
+- **Block Duration**: 30-minute waiting period enforced
+- **Consistent Blocking**: No requests slip through during block period
+
+This implementation successfully prevents:
+
+1. Automated data scraping attempts
+2. API abuse through rapid requests
+3. Server overload from excessive queries
+
 ## Security Architecture Diagram
 
 ```

@@ -24,7 +24,7 @@ from .throttling import ScrapingProtectionThrottle
 rate = '10/minute'  
 
 # User registration - Disable CSRF for API endpoint
-@method_decorator(csrf_exempt, name='dispatch')
+@method_decorator(csrf_protect, name='dispatch')
 class RegisterAPIView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]

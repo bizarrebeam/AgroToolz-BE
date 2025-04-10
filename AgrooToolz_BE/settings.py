@@ -144,7 +144,7 @@ REST_FRAMEWORK = {
 
 # JWT settings
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),  # Shorter lifetime for security
+    'ACCESS_TOKEN_LIFETIME': timedelta(),  # Shorter lifetime for security
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': True,  # Rotate tokens for security
     'BLACKLIST_AFTER_ROTATION': True,  # Blacklist old refresh tokens

@@ -263,7 +263,7 @@ LOGGING = {
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
-            'formatter': 'colored',  # Menggunakan colored formatter
+            'formatter': 'colored', 
         },
         'file': {
             'class': 'logging.FileHandler',

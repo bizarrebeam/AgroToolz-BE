@@ -68,7 +68,6 @@ class LoginAPIView(APIView):
             print(f"Login gagal dengan error: {str(e)}")
             raise e
 
-# User details - CSRF protection required
 @method_decorator(csrf_exempt, name='dispatch')  
 class UserDetailAPIView(APIView):
     
@@ -76,7 +75,6 @@ class UserDetailAPIView(APIView):
         serializer = UserSerializer(request.user)
         return Response(serializer.data)
 
-# Logout - CSRF protection required
 @method_decorator(csrf_exempt, name='dispatch') 
 class LogoutAPIView(APIView):
     def post(self, request):

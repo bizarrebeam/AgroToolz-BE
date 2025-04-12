@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -43,7 +44,10 @@ INSTALLED_APPS = [
     # Third party apps
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',  # Untuk blacklisting token
     'corsheaders',
+    'axes',  # Brute force protection
+    'csp',   # Content Security Policy
     
     # Local apps
     'auth_service',
@@ -52,12 +56,18 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'corsheaders.middleware.CorsMiddleware',  # CORS middleware
+    'corsheaders.middleware.CorsMiddleware',
+    'csp.middleware.CSPMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'auth_service.middleware.PreventDuplicateLoginMiddleware',  
+    'django.contrib.auth.middleware.AuthenticationMiddleware',  
+    'axes.middleware.AxesMiddleware',  
+    'auth_service.middleware.AutoUnlockExpiredAccountsMiddleware',  
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'auth_service.middleware.SecurityHeadersMiddleware',
+    'auth_service.middleware.SecuritySanitizationMiddleware',
 ]
 
 ROOT_URLCONF = 'AgrooToolz_BE.urls'
@@ -78,16 +88,58 @@ TEMPLATES = [
     },
 ]
 
-# Dan pastikan ini juga konsisten
 WSGI_APPLICATION = 'AgrooToolz_BE.wsgi.application'
 
 # Database
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+# Cek apakah ini environment production
+IS_PRODUCTION = os.getenv('DJANGO_ENV') == 'production'
+
+if IS_PRODUCTION:
+    # Konfigurasi database untuk production (contoh: Kawung)
+    DATABASES = {
+        'default': {
+            'ENGINE': os.getenv('ENGINE', 'django.db.backends.postgresql'),
+            'NAME': os.getenv('DB_NAME'),
+            'USER': os.getenv('DB_USER'),
+            'PASSWORD': os.getenv('DB_PASSWORD'),
+            'HOST': os.getenv('DB_HOST'),
+            'PORT': os.getenv('DB_PORT', '5432'),
+        }
     }
-}
+else:
+    # Untuk development: prioritas pakai DATABASE_URL dari Supabase
+    database_url = os.getenv('DATABASE_URL')
+    
+    if database_url:
+        parsed_url = urlparse(database_url)
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': parsed_url.path[1:],  # Remove leading '/'
+                'USER': parsed_url.username,
+                'PASSWORD': parsed_url.password,
+                'HOST': parsed_url.hostname,
+                'PORT': parsed_url.port or '5432',
+            }
+        }
+    else:
+        # Fallback lokal database (kalau gak pakai Supabase)
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': os.getenv('NAME', 'local_db'),
+                'USER': os.getenv('USER', 'postgres'),
+                'PASSWORD': os.getenv('PASSWORD', ''),
+                'HOST': os.getenv('HOST', 'localhost'),
+                'PORT': os.getenv('PORT', '5432'),
+            }
+        }
 
 # Auth user model
 AUTH_USER_MODEL = 'auth_service.User'
@@ -128,15 +180,20 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
-    ]
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'scraping': '5/second',  # Sesuaikan dengan throttle class
+    }
 }
 
 # JWT settings
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
+    'ACCESS_TOKEN_LIFETIME': timedelta(),  # Shorter lifetime for security
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    'ROTATE_REFRESH_TOKENS': False,
-    'BLACKLIST_AFTER_ROTATION': True,
+    'ROTATE_REFRESH_TOKENS': True,  # Rotate tokens for security
+    'BLACKLIST_AFTER_ROTATION': True,  # Blacklist old refresh tokens
+    'UPDATE_LAST_LOGIN': True,  # Update last login time
+    
     'ALGORITHM': 'HS256',
     'SIGNING_KEY': SECRET_KEY,
     'VERIFYING_KEY': None,
@@ -148,6 +205,140 @@ SIMPLE_JWT = {
 }
 
 # CORS settings
-CORS_ALLOW_ALL_ORIGINS = DEBUG  # In production, specify origins
 CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000').split(',')
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+    'https://kelompok-45-agrootoolz-fe.pkpl.cs.ui.ac.id',
+]
+
+# Konfigurasi Django-Axes untuk brute force protection
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',  
+    'django.contrib.auth.backends.ModelBackend',
+]
+AXES_FAILURE_LIMIT = 3  # Lock setelah 3 kali gagal
+AXES_COOLOFF_TIME = 1  # Lock selama 1 menit
+AXES_RESET_ON_SUCCESS = True  # Reset counter saat login berhasil
+AXES_ONLY_POST = True  # Hanya hitung request POST
+AXES_LOCKOUT_CALLABLE = 'axes.helpers.get_lockout_response'
+
+AXES_LOCKOUT_PARAMETERS = ['ip_address', 'username']  # Parameter untuk lockout
+AXES_ONLY_COUNT_DEFAULT_USER_FAILURES = True  
+
+# Content Security Policy settings - konfigurasi yang mendukung Tailwind
+CONTENT_SECURITY_POLICY = {
+    'DIRECTIVES': {
+        'default-src': ("'self'",),
+        'script-src': (
+            "'self'", 
+            "'unsafe-inline'",
+            "https://cdn.tailwindcss.com",
+        ),
+        'style-src': (
+            "'self'", 
+            "'unsafe-inline'",
+            "https://cdn.tailwindcss.com",
+        ),
+        'font-src': (
+            "'self'", 
+            "data:", 
+            "https://fonts.gstatic.com"
+        ),
+        'img-src': (
+            "'self'", 
+            "data:", 
+            "https://*", 
+            "blob:"
+        ),
+        'connect-src': (
+            "'self'", 
+            "http://localhost:8000", 
+            "http://127.0.0.1:8000"
+        ),
+    }
+}
+
+# Security settings
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+
+# CSRF settings
+CSRF_COOKIE_SECURE = not DEBUG  # Secure in production
+CSRF_COOKIE_HTTPONLY = True
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# Session security
+SESSION_COOKIE_SECURE = not DEBUG  # Secure in production
+SESSION_COOKIE_HTTPONLY = True
+
+# Add robust caching
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'unique-snowflake',
+        'OPTIONS': {
+            'MAX_ENTRIES': 1000,
+            'CULL_FREQUENCY': 3
+        }
+    }
+}
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+            'colored': {
+            '()': 'colorlog.ColoredFormatter',
+            'format': '\n%(log_color)s%(levelname)-8s [%(asctime)s] %(name)s: \n    %(message)s',
+            'log_colors': {
+                'DEBUG': 'cyan',
+                'INFO': 'green',
+                'WARNING': 'yellow',
+                'ERROR': 'red',
+                'CRITICAL': 'bold_red',
+            },
+        },
+        'simple': {
+            'format': '\n%(levelname)s [%(asctime)s] %(name)s: \n    %(message)s',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'colored', 
+        },
+        'file': {
+            'class': 'logging.FileHandler',
+            'filename': 'security.log',
+            'formatter': 'simple',
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'django.server': {  # Untuk mencegah log ganda
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'auth_service': {
+            'handlers': ['console', 'file'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+        'axes': {
+            'handlers': ['console', 'file'],
+            'level': 'DEBUG',
+            'propagate': False,
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    }
+}

@@ -24,7 +24,7 @@ from .throttling import ScrapingProtectionThrottle
 rate = '10/minute'  
 
 # User registration - Disable CSRF for API endpoint
-@method_decorator(csrf_protect, name='dispatch')
+@method_decorator(csrf_exempt, name='dispatch')  # Gunakan csrf_exempt bukan csrf_protect
 class RegisterAPIView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
@@ -41,7 +41,7 @@ class RegisterAPIView(generics.CreateAPIView):
         serializer.save()
 
 # User login - Disable CSRF for API endpoint 
-@method_decorator(csrf_protect, name='dispatch')
+@method_decorator(csrf_exempt, name='dispatch')  # Gunakan csrf_exempt bukan csrf_protect
 @method_decorator(sensitive_post_parameters('password'), name='dispatch')
 class LoginAPIView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -71,7 +71,7 @@ class LoginAPIView(APIView):
             raise e
 
 # User details - CSRF protection required
-@method_decorator(csrf_protect, name='dispatch')
+@method_decorator(csrf_exempt, name='dispatch')  # Gunakan csrf_exempt bukan csrf_protect
 class UserDetailAPIView(APIView):
     
     def get(self, request):
@@ -79,7 +79,7 @@ class UserDetailAPIView(APIView):
         return Response(serializer.data)
 
 # Logout - CSRF protection required
-@method_decorator(csrf_protect, name='dispatch')
+@method_decorator(csrf_exempt, name='dispatch')  # Gunakan csrf_exempt bukan csrf_protect
 class LogoutAPIView(APIView):
     def post(self, request):
         try:
@@ -104,7 +104,7 @@ class LogoutAPIView(APIView):
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 # User list - Admin only, CSRF protection required
-@method_decorator(csrf_protect, name='dispatch')
+@method_decorator(csrf_exempt, name='dispatch')  # Gunakan csrf_exempt bukan csrf_protect
 class UserListAPIView(generics.ListAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer

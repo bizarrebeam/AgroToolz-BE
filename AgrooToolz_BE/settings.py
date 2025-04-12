@@ -162,7 +162,11 @@ SIMPLE_JWT = {
 
 # CORS settings
 CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOWED_ORIGINS = os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:8080,http://127.0.0.1:8080').split(',')
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+    'https://kelompok-45-agrootoolz-fe.pkpl.cs.ui.ac.id',
+]
 
 # Konfigurasi Django-Axes untuk brute force protection
 AUTHENTICATION_BACKENDS = [

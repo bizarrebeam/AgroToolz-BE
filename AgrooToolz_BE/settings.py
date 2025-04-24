@@ -97,49 +97,49 @@ WSGI_APPLICATION = 'AgrooToolz_BE.wsgi.application'
 #         'NAME': BASE_DIR / 'db.sqlite3',
 #     }
 # }
-# Cek apakah ini environment production
-IS_PRODUCTION = os.getenv('DJANGO_ENV') == 'production'
+# # Cek apakah ini environment production
+# IS_PRODUCTION = os.getenv('DJANGO_ENV') == 'production'
 
-if IS_PRODUCTION:
+# if IS_PRODUCTION:
     # Konfigurasi database untuk production (contoh: Kawung)
-    DATABASES = {
-        'default': {
-            'ENGINE': os.getenv('ENGINE', 'django.db.backends.postgresql'),
-            'NAME': os.getenv('DB_NAME'),
-            'USER': os.getenv('DB_USER'),
-            'PASSWORD': os.getenv('DB_PASSWORD'),
-            'HOST': os.getenv('DB_HOST'),
-            'PORT': os.getenv('DB_PORT', '5432'),
-        }
+DATABASES = {
+    'default': {
+        'ENGINE': os.getenv('ENGINE', 'django.db.backends.postgresql'),
+        'NAME': os.getenv('DB_NAME'),
+        'USER': os.getenv('DB_USER'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST'),
+        'PORT': os.getenv('DB_PORT', '5432'),
     }
-else:
-    # Untuk development: prioritas pakai DATABASE_URL dari Supabase
-    database_url = os.getenv('DATABASE_URL')
+}
+# else:
+#     # Untuk development: prioritas pakai DATABASE_URL dari Supabase
+#     database_url = os.getenv('DATABASE_URL')
     
-    if database_url:
-        parsed_url = urlparse(database_url)
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': parsed_url.path[1:],  # Remove leading '/'
-                'USER': parsed_url.username,
-                'PASSWORD': parsed_url.password,
-                'HOST': parsed_url.hostname,
-                'PORT': parsed_url.port or '5432',
-            }
-        }
-    else:
-        # Fallback lokal database (kalau gak pakai Supabase)
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': os.getenv('NAME', 'local_db'),
-                'USER': os.getenv('USER', 'postgres'),
-                'PASSWORD': os.getenv('PASSWORD', ''),
-                'HOST': os.getenv('HOST', 'localhost'),
-                'PORT': os.getenv('PORT', '5432'),
-            }
-        }
+#     if database_url:
+#         parsed_url = urlparse(database_url)
+#         DATABASES = {
+#             'default': {
+#                 'ENGINE': 'django.db.backends.postgresql',
+#                 'NAME': parsed_url.path[1:],  # Remove leading '/'
+#                 'USER': parsed_url.username,
+#                 'PASSWORD': parsed_url.password,
+#                 'HOST': parsed_url.hostname,
+#                 'PORT': parsed_url.port or '5432',
+#             }
+#         }
+#     else:
+#         # Fallback lokal database (kalau gak pakai Supabase)
+#         DATABASES = {
+#             'default': {
+#                 'ENGINE': 'django.db.backends.postgresql',
+#                 'NAME': os.getenv('NAME', 'local_db'),
+#                 'USER': os.getenv('USER', 'postgres'),
+#                 'PASSWORD': os.getenv('PASSWORD', ''),
+#                 'HOST': os.getenv('HOST', 'localhost'),
+#                 'PORT': os.getenv('PORT', '5432'),
+#             }
+#         }
 
 # Auth user model
 AUTH_USER_MODEL = 'auth_service.User'

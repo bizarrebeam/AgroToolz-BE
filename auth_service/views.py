@@ -28,16 +28,29 @@ class RegisterAPIView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
     
-    def perform_create(self, serializer):
-        # Sanitasi input untuk mencegah XSS
-        name = bleach.clean(serializer.validated_data.get('name', ''))
-        email = bleach.clean(serializer.validated_data.get('email', ''))
-        
-        # Update data yang disanitasi
-        serializer.validated_data['name'] = name
-        serializer.validated_data['email'] = email
-        
-        serializer.save()
+    def create(self, request, *args, **kwargs):
+        try:
+            if request.content_type != 'application/json':
+                return Response(
+                    {"error": "Content-Type harus application/json"},
+                    status=400
+                )
+                
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            self.perform_create(serializer)
+            headers = self.get_success_headers(serializer.data)
+            return Response(serializer.data, status=201, headers=headers)
+        except Exception as e:
+            # Return JSON untuk semua error
+            error_message = str(e)
+            if hasattr(e, 'detail'):
+                error_message = e.detail
+                
+            return Response(
+                {"error": error_message},
+                status=400
+            )
 
 @method_decorator(csrf_exempt, name='dispatch')  
 @method_decorator(sensitive_post_parameters('password'), name='dispatch')

@@ -40,6 +40,10 @@ DJANGO_ENV = os.getenv('PODS_DJANGO_ENV')
 ALLOWED_HOSTS = ["localhost", "DJANGO_ALLOWED_HOSTS","127.0.0.1", "kelompok-45-agrootoolz-be.pkpl.cs.ui.ac.id"]
 
 # DEBUG = bool(os.environ.get("DEBUG", default=0))
+if DJANGO_ENV == 'production':
+    DEBUG = False
+else:
+    DEBUG = True
  
 # ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS","127.0.0.1", "https://kelompok-45-agrootoolz-be.pkpl.cs.ui.ac.id/").split(",")
 # Application definition

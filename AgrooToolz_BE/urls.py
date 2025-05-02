@@ -16,16 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from django.http import JsonResponse
-
-def debug_view(request):
-    return JsonResponse({
-        'status': 'ok', 
-        'message': 'API working'
-    })
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('auth_service.urls')),
-    path('debug/', debug_view, name='debug'),  
 ]

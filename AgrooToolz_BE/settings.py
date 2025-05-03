@@ -23,9 +23,12 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY')
-if not SECRET_KEY:
-    raise ValueError("SECRET_KEY tidak ditemukan di file .env. Pastikan file .env ada dan berisi SECRET_KEY.")
+# SECRET_KEY = os.getenv('SECRET_KEY')
+# if not SECRET_KEY:
+#     raise ValueError("SECRET_KEY tidak ditemukan di file .env. Pastikan file .env ada dan berisi SECRET_KEY.")
+
+# BENCHMARK REPO CONTOH
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-wy!f+#0gn*e-(4uinia9k=72l41piddpdu1lp$!&3_6#^ly=q5')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True') == 'True'

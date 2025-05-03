@@ -1,0 +1,12 @@
+django-command:
+  stage: deploy
+  image: registry.cs.ui.ac.id/pkpl/base/python:3.13-slim
+  script:
+    - pip install -r requirements.txt
+    - python manage.py $DJANGO_COMMAND $DJANGO_COMMAND_PARAMS
+  variables:
+    DJANGO_COMMAND: "help"
+    DJANGO_COMMAND_PARAMS: ""
+  when: manual
+  environment:
+    name: production

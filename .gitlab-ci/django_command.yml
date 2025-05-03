@@ -1,6 +1,7 @@
 django-command:
   stage: deploy
-  image: registry.cs.ui.ac.id/pkpl/base/python:3.13-slim
+  # image: registry.cs.ui.ac.id/pkpl/base/python:3.13-slim
+  image: python:3.13-slim
   script:
     - pip install -r requirements.txt
     - python manage.py $DJANGO_COMMAND $DJANGO_COMMAND_PARAMS

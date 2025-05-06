@@ -8,6 +8,7 @@ from django.views.decorators.csrf import csrf_exempt
 from .models import User
 import re
 import bleach
+from rest_framework_simplejwt.tokens import RefreshToken
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -89,13 +90,21 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
     def to_representation(self, instance):
+        # Generate tokens for the newly registered user
+        refresh = RefreshToken.for_user(instance)
+        
+        # Return format that matches login response for frontend consistency
         return {
-            'success': True,
-            'message': 'User successfully registered',
             'user': {
+                'id': instance.id,
                 'email': instance.email,
-                'name': instance.name
-            }
+                'name': instance.name,
+                'role': instance.role
+            },
+            'refresh': str(refresh),
+            'access': str(refresh.access_token),
+            'success': True,
+            'message': 'User successfully registered'
         }
 
 class LoginSerializer(serializers.Serializer):

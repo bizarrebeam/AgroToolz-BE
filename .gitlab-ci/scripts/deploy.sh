@@ -33,7 +33,7 @@ spec:
           - name: HTTPS_PROXY
             value: "$HTTP_PROXY"
           - name: NO_PROXY
-            value: "localhost,127.0.0.1,.cluster.local,.svc"
+            value: "localhost,127.0.0.1,.cluster.local,.svc,auth,agrootoolz-fe,agrootoolz-fe-service,agrootoolz-fe-service.kelompok-45-ns"
           - name: DJANGO_ALLOWED_HOST
             value: "kelompok-45-agrootoolz-be.pkpl.cs.ui.ac.id"
           - name: SECRET_KEY

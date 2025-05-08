@@ -6,6 +6,12 @@ __pycache__
 db.sqlite3
 media
 
+# Kubernetes files
+kubectl.exe
+temp-kubeconfig.yaml
+*-kubeconfig.yaml
+*.kubeconfig
+
 # Backup files
 *.bak
 

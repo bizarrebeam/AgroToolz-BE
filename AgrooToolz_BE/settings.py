@@ -35,7 +35,7 @@ DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
 # ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
-ALLOWED_HOSTS = ["localhost", "DJANGO_ALLOWED_HOSTS","127.0.0.1", "kelompok-45-agrootoolz-be.pkpl.cs.ui.ac.id"]
+ALLOWED_HOSTS = ["localhost", "DJANGO_ALLOWED_HOSTS","127.0.0.1", "kelompok-45-agrootoolz-be.pkpl.cs.ui.ac.id", "agrootoolz-be", "agrootoolz-be.kelompok-45-ns.svc.cluster.local"]
 
 # DEBUG = bool(os.environ.get("DEBUG", default=0))
  

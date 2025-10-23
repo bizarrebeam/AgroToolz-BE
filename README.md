@@ -1,11 +1,10 @@
-```markdown
 # AgroToolz-BE
 
 Back-end service untuk platform **AgroToolz** — aplikasi manajemen alat dan pakar pertanian berbasis web.
 
 ---
 
-## 🚀 Tech Stack
+## Tech Stack
 
 - **Python 3.13**
 - **Django 4.2**
@@ -18,7 +17,7 @@ Back-end service untuk platform **AgroToolz** — aplikasi manajemen alat dan pa
 
 ---
 
-## ✨ Fitur Utama
+## Fitur Utama
 
 - **Manajemen User**  
   - Registrasi, login, logout, JWT refresh
@@ -40,7 +39,7 @@ Back-end service untuk platform **AgroToolz** — aplikasi manajemen alat dan pa
 
 ---
 
-## 📁 Struktur Direktori
+## Struktur Direktori
 
 ```
 agrootoolz-be/
@@ -58,7 +57,7 @@ agrootoolz-be/
 
 ---
 
-## ⚙️ Cara Menjalankan Lokal
+## Cara Menjalankan Lokal
 
 1. **Clone repo**
    ```bash
@@ -89,7 +88,7 @@ agrootoolz-be/
 
 ---
 
-## 🐳 Jalankan dengan Docker
+## Jalankan dengan Docker
 
 1. **Build image**
    ```bash
@@ -103,7 +102,7 @@ agrootoolz-be/
 
 ---
 
-## 🚦 Deployment (CI/CD)
+## Deployment (CI/CD)
 
 - **GitLab CI/CD** otomatis build & deploy ke server PKPL UI
 - Pipeline: build → test → push Docker image → deploy ke Kubernetes
@@ -111,7 +110,7 @@ agrootoolz-be/
 
 ---
 
-## 🔑 Environment Variables (Contoh)
+## Environment Variables (Contoh)
 
 ```
 PODS_SECRET_KEY=your-django-secret
@@ -126,7 +125,7 @@ PODS_DJANGO_ENV=production
 
 ---
 
-## 🧪 Testing
+## Testing
 
 - Jalankan unit test:
   ```bash
@@ -139,23 +138,22 @@ PODS_DJANGO_ENV=production
 
 ---
 
-## 📚 Dokumentasi
+## Dokumentasi
 
 - Lihat folder `docs/` untuk dokumentasi API dan arsitektur.
 - API endpoint: `/api/` (lihat detail di docs atau OpenAPI schema jika tersedia)
 
 ---
 
-## 👥 Kontributor
+## Kontributor
 
 - Adelya Amanda (2306165616)
 - Kelompok 45 PKPL AgroToolz
 
 ---
 
-## 📝 Lisensi
+## Lisensi
 
-Proyek ini untuk keperluan pembelajaran PKPL Fasilkom UI.
+Proyek ini untuk keperluan pembelajaran PKPL Fasilkom UI (2024/2025)
 
 ---
-```
